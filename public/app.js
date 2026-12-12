@@ -1,6 +1,7 @@
 // Vue 3 front end for the CourtOrdered.me course catalog.
 // Vue is loaded from a CDN in index.html, which gives us the global "Vue" object.
 // All data lives in Vue's reactive state; changing it re-renders the page with no reload.
+// Since Milestone 3 courses come from MongoDB, so each course is identified by its "_id".
 const { createApp } = Vue;
 
 // An empty form, used when the page loads and after each save.
@@ -19,7 +20,8 @@ createApp({
       editingId: null,      // id of the course being edited, or null when adding
       loading: true,
       message: "",
-      error: ""
+      error: "",
+      errorDetails: []      // list of validation problems from a 400 response
     };
   },
 
@@ -53,6 +55,7 @@ createApp({
     async saveCourse() {
       this.message = "";
       this.error = "";
+      this.errorDetails = [];
       const url = this.editingId ? "/api/courses/" + this.editingId : "/api/courses";
       const method = this.editingId ? "PUT" : "POST";
       try {
@@ -62,6 +65,12 @@ createApp({
           body: JSON.stringify(this.form)
         });
         const data = await res.json();
+        if (res.status === 400 && data.details) {
+          // Validation failed on the server: show each problem under the form.
+          this.error = data.error;
+          this.errorDetails = data.details;
+          return;
+        }
         if (!res.ok) throw new Error(data.error || "Save failed (" + res.status + ")");
         this.message = (this.editingId ? "Updated: " : "Added: ") + data.title;
         this.cancelEdit();
@@ -74,7 +83,7 @@ createApp({
 
     // Copy a course into the form so it can be edited.
     startEdit(course) {
-      this.editingId = course.id;
+      this.editingId = course._id;
       this.form = { title: course.title, category: course.category, hours: course.hours, summary: course.summary };
     },
 
@@ -87,9 +96,9 @@ createApp({
     async deleteCourse(course) {
       if (!confirm('Delete "' + course.title + '"?')) return;
       this.error = "";
-      const res = await fetch("/api/courses/" + course.id, { method: "DELETE" });
+      const res = await fetch("/api/courses/" + course._id, { method: "DELETE" });
       if (res.status === 204) {
-        this.courses = this.courses.filter((c) => c.id !== course.id);
+        this.courses = this.courses.filter((c) => c._id !== course._id);
         this.message = "Deleted: " + course.title;
       } else {
         const data = await res.json().catch(() => ({}));

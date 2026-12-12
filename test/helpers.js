@@ -1,15 +1,37 @@
 // Shared test helpers: start the real server on a test port and talk to it over HTTP.
 const { spawn } = require("node:child_process");
 const path = require("node:path");
+const { MongoClient } = require("mongodb");
+const { seed } = require("../scripts/seed");
 
 const ROOT = path.join(__dirname, "..");
 
+// Tests use their OWN database so they never touch your dev data.
+const TEST_MONGODB_URI = process.env.TEST_MONGODB_URI || "mongodb://127.0.0.1:27017/courtordered_webdev2_test";
+
+// Wipe the test database and load the starter data, so every test file starts clean.
+async function resetTestDb() {
+  const client = new MongoClient(TEST_MONGODB_URI);
+  await client.connect();
+  try {
+    const db = client.db();
+    // Safety check: refuse to wipe anything that is not clearly a test database.
+    if (!db.databaseName.endsWith("_test")) throw new Error("Refusing to reset non-test DB " + db.databaseName);
+    await db.dropDatabase();
+  } finally {
+    await client.close();
+  }
+  return seed(TEST_MONGODB_URI);
+}
+
 // Start "node server.js" with the given port (plus any extra env vars).
 // Collects everything the server prints, so tests can check the request logger.
+// The database is reset and seeded first, and the server is pointed at the test DB.
 async function startServer(port, extraEnv = {}) {
+  await resetTestDb();
   const child = spawn("node", ["server.js"], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(port), ...extraEnv },
+    env: { ...process.env, PORT: String(port), MONGODB_URI: TEST_MONGODB_URI, ...extraEnv },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const output = { text: "" };
@@ -54,4 +76,4 @@ function createClient(base) {
   };
 }
 
-module.exports = { startServer, createClient, ROOT };
+module.exports = { startServer, createClient, resetTestDb, TEST_MONGODB_URI, ROOT };

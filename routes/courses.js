@@ -1,66 +1,77 @@
-// REST API for the main collection: courses (Milestone 2, in-memory).
+// REST API for the main collection: courses (Milestone 3, stored in MongoDB).
 // app.js mounts this router with app.use("/api/courses", coursesRouter),
 // so "/" here means /api/courses and "/:id" means /api/courses/:id.
+//
+// Express 5 passes errors from async handlers (for example a lost DB connection)
+// to the error-handling middleware automatically, so no try/catch is needed here.
 const express = require("express");
-const { courses, makeCourse, takeNextId } = require("../data/courses");
+const db = require("../db/mongo");
+const { validateCourse, toObjectId } = require("../models/courseValidation");
 
 const router = express.Router();
 
-// Find a course by the :id in the URL. Returns -1 when it does not exist.
-function findIndex(idParam) {
-  const id = Number(idParam);
-  return courses.findIndex((c) => c.id === id);
+// Case-insensitive comparison for the category filter ("parenting" matches "Parenting"),
+// done by MongoDB collation instead of building a regex from user input.
+const CASE_INSENSITIVE = { locale: "en", strength: 2 };
+
+// Shared 400 response for bad course bodies.
+function validationError(res, errors) {
+  return res.status(400).json({ error: "Validation failed", details: errors });
 }
 
-// GET /api/courses - list all courses. Optional filter: ?category=Parenting (case-insensitive)
-router.get("/", (req, res) => {
+// GET /api/courses - list all courses (oldest first). Optional ?category=Parenting
+router.get("/", async (req, res) => {
+  const filter = {};
   const { category } = req.query;
-  const list = category
-    ? courses.filter((c) => c.category.toLowerCase() === String(category).trim().toLowerCase())
-    : courses;
+  // Only use the filter when it is a plain string (ignores ?category[$ne]=x tricks).
+  if (typeof category === "string" && category.trim()) {
+    filter.category = category.trim();
+  }
+  const list = await db.courses().find(filter).collation(CASE_INSENSITIVE).sort({ _id: 1 }).toArray();
   res.json(list);
 });
 
-// GET /api/courses/:id - one course, or 404 JSON
-router.get("/:id", (req, res) => {
-  const i = findIndex(req.params.id);
-  if (i === -1) return res.status(404).json({ error: "Course not found" });
-  res.json(courses[i]);
+// GET /api/courses/:id - one course, or 404 JSON (also for ids that are not valid ObjectIds)
+router.get("/:id", async (req, res) => {
+  const _id = toObjectId(req.params.id);
+  if (!_id) return res.status(404).json({ error: "Course not found" });
+  const course = await db.courses().findOne({ _id });
+  if (!course) return res.status(404).json({ error: "Course not found" });
+  res.json(course);
 });
 
-// POST /api/courses - create a course. Responds 201 with the new course.
-// Only whitelisted fields are read from the body. (Full field validation arrives in Milestone 3.)
-router.post("/", (req, res) => {
-  const { title, category, hours, summary } = req.body || {};
-  if (!title) return res.status(400).json({ error: "title is required" });
-  const course = makeCourse(takeNextId(), String(title), String(category || "General"), Number(hours) || 1, String(summary || ""));
-  courses.push(course);
-  res.status(201).json(course);
+// POST /api/courses - create a course. 201 with the saved course, or 400 JSON.
+router.post("/", async (req, res) => {
+  const { errors, value } = validateCourse(req.body);
+  if (errors.length) return validationError(res, errors);
+  const now = new Date();
+  const doc = { ...value, createdAt: now, updatedAt: now };
+  const result = await db.courses().insertOne(doc);
+  res.status(201).json({ _id: result.insertedId, ...doc });
 });
 
-// PUT /api/courses/:id - update a course. Responds 200 with the updated course, or 404 JSON.
-// Fields left out of the body keep their old values. priceUsd is recalculated from hours.
-router.put("/:id", (req, res) => {
-  const i = findIndex(req.params.id);
-  if (i === -1) return res.status(404).json({ error: "Course not found" });
-  const old = courses[i];
-  const { title, category, hours, summary } = req.body || {};
-  const updated = makeCourse(
-    old.id,
-    title !== undefined ? String(title) : old.title,
-    category !== undefined ? String(category) : old.category,
-    hours !== undefined ? Number(hours) || old.hours : old.hours,
-    summary !== undefined ? String(summary) : old.summary
+// PUT /api/courses/:id - replace a course's fields. 200 with the updated course,
+// 404 JSON if it does not exist, 400 JSON if the body is missing/wrong-typed fields.
+router.put("/:id", async (req, res) => {
+  const _id = toObjectId(req.params.id);
+  if (!_id) return res.status(404).json({ error: "Course not found" });
+  const { errors, value } = validateCourse(req.body);
+  if (errors.length) return validationError(res, errors);
+  const updated = await db.courses().findOneAndUpdate(
+    { _id },
+    { $set: { ...value, updatedAt: new Date() } },
+    { returnDocument: "after" } // give back the document AFTER the update
   );
-  courses[i] = updated;
+  if (!updated) return res.status(404).json({ error: "Course not found" });
   res.json(updated);
 });
 
-// DELETE /api/courses/:id - remove a course. Responds 204 with an empty body, or 404 JSON.
-router.delete("/:id", (req, res) => {
-  const i = findIndex(req.params.id);
-  if (i === -1) return res.status(404).json({ error: "Course not found" });
-  courses.splice(i, 1);
+// DELETE /api/courses/:id - 204 with an empty body, or 404 JSON.
+router.delete("/:id", async (req, res) => {
+  const _id = toObjectId(req.params.id);
+  if (!_id) return res.status(404).json({ error: "Course not found" });
+  const result = await db.courses().deleteOne({ _id });
+  if (result.deletedCount === 0) return res.status(404).json({ error: "Course not found" });
   res.status(204).end();
 });
 

@@ -29,7 +29,7 @@
       <p v-else-if="courses.length === 0">No courses found.</p>
 
       <ul class="course-list">
-        <li v-for="course in courses" :key="course.id" class="course">
+        <li v-for="course in courses" :key="course._id" class="course">
           <div class="course-head">
             <strong>{{ course.title }}</strong>
             <span class="badge">{{ course.category }}</span>
@@ -58,6 +58,9 @@
       </form>
       <p v-if="message" class="ok">{{ message }}</p>
       <p v-if="error" class="error">{{ error }}</p>
+      <ul v-if="errorDetails.length" class="error">
+        <li v-for="d in errorDetails" :key="d">{{ d }}</li>
+      </ul>
     </section>
   </main>
 

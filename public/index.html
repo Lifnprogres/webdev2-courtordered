@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CourtOrdered.me | Course Catalog</title>
+  <link rel="stylesheet" href="/styles.css">
+  <!-- Vue 3 from a CDN: no build step needed -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"><\/script>
+</head>
+<body>
+  <header class="site-header">
+    <h1>CourtOrdered.me</h1>
+    <p class="tagline">$1/hr self-paced online court-ordered courses. Veteran-owned.</p>
+  </header>
+
+  <!-- Everything inside #app is controlled by Vue (see /app.js) -->
+  <main id="app">
+    <section class="card">
+      <h2>Courses</h2>
+      <label>Filter by category
+        <select v-model="categoryFilter" @change="loadCourses">
+          <option value="">All categories</option>
+          <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+        </select>
+      </label>
+
+      <p v-if="loading">Loading courses...</p>
+      <p v-else-if="courses.length === 0">No courses found.</p>
+
+      <ul class="course-list">
+        <li v-for="course in courses" :key="course.id" class="course">
+          <div class="course-head">
+            <strong>{{ course.title }}</strong>
+            <span class="badge">{{ course.category }}</span>
+          </div>
+          <p>{{ course.summary }}</p>
+          <p class="meta">{{ course.hours }} hours &middot; ${{ course.priceUsd }} &middot; {{ course.format }}</p>
+          <div class="actions">
+            <button type="button" @click="startEdit(course)">Edit</button>
+            <button type="button" class="danger" @click="deleteCourse(course)">Delete</button>
+          </div>
+        </li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>{{ editingId ? "Edit course" : "Add a course" }}</h2>
+      <!-- @submit.prevent stops the browser's normal form submit, so the page never reloads -->
+      <form @submit.prevent="saveCourse">
+        <label>Title <input v-model.trim="form.title" required></label>
+        <label>Category <input v-model.trim="form.category" required placeholder="e.g. Parenting"></label>
+        <label>Hours <input v-model.number="form.hours" type="number" min="1" step="1" required></label>
+        <label>Summary <textarea v-model.trim="form.summary" rows="3" required></textarea></label>
+        <p class="meta">Price is set by the server: $1 per hour (${{ form.hours || 0 }}).</p>
+        <button type="submit">{{ editingId ? "Save changes" : "Add course" }}</button>
+        <button v-if="editingId" type="button" @click="cancelEdit">Cancel</button>
+      </form>
+      <p v-if="message" class="ok">{{ message }}</p>
+      <p v-if="error" class="error">{{ error }}</p>
+    </section>
+  </main>
+
+  <footer class="disclaimer">
+    <strong>House Rules:</strong> CourtOrdered.me courses are informational and educational only and are not legal,
+    medical, or clinical advice. We do not guarantee court acceptance: each court, judge, or probation officer decides
+    whether to accept a course, so please confirm acceptance with your court before enrolling. If a court rejects your
+    certificate, you can request a full refund by uploading the rejection through the portal.
+  </footer>
+
+  <script src="/app.js"><\/script>
+</body>
+</html>

@@ -31,7 +31,14 @@ async function startServer(port, extraEnv = {}) {
   await resetTestDb();
   const child = spawn("node", ["server.js"], {
     cwd: ROOT,
-    env: { ...process.env, PORT: String(port), MONGODB_URI: TEST_MONGODB_URI, ...extraEnv },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      MONGODB_URI: TEST_MONGODB_URI,
+      // a throwaway secret for test runs only (real values live in .env)
+      SESSION_SECRET: process.env.SESSION_SECRET || "test-only-session-secret",
+      ...extraEnv
+    },
     stdio: ["ignore", "pipe", "pipe"]
   });
   const output = { text: "" };
@@ -76,4 +83,13 @@ function createClient(base) {
   };
 }
 
-module.exports = { startServer, createClient, resetTestDb, TEST_MONGODB_URI, ROOT };
+// Sign a client in as one of the seeded demo accounts ("member" or "admin").
+async function loginAs(client, role) {
+  const { DEMO_ACCOUNTS } = require("../scripts/seed");
+  const account = DEMO_ACCOUNTS.find((a) => a.role === role);
+  const res = await client.post("/api/auth/login", { email: account.email, password: account.password });
+  if (res.status !== 200) throw new Error("demo login failed for " + role + ": " + res.status);
+  return account;
+}
+
+module.exports = { loginAs, startServer, createClient, resetTestDb, TEST_MONGODB_URI, ROOT };

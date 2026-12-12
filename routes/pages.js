@@ -25,9 +25,13 @@ router.get("/api/overview", (req, res) => {
       "GET /api/overview",
       "GET /api/courses",
       "GET /api/courses/:id",
-      "POST /api/courses",
-      "PUT /api/courses/:id",
-      "DELETE /api/courses/:id",
+      "POST /api/courses  (admin)",
+      "PUT /api/courses/:id  (admin)",
+      "DELETE /api/courses/:id  (admin)",
+      "POST /api/auth/register",
+      "POST /api/auth/login",
+      "POST /api/auth/logout",
+      "GET /api/auth/me",
       "POST /api/course-inquiries"
     ],
     disclaimer: DISCLAIMER

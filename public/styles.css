@@ -26,3 +26,5 @@ button.danger { background: var(--danger); }
 .ok { color: #1b6e3a; }
 .error { color: var(--danger); font-weight: 600; }
 .disclaimer { max-width: 860px; margin: 0 auto 2rem; padding: 1rem; font-size: 0.9rem; color: #3d4652; }
+.signed-in { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+button.link { background: none; color: var(--navy); text-decoration: underline; padding-left: 0; }

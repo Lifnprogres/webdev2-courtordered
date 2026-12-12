@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execSync } = require("node:child_process");
 const { MongoClient, ObjectId } = require("mongodb");
-const { startServer, createClient, TEST_MONGODB_URI, ROOT } = require("./helpers");
+const { startServer, createClient, loginAs, TEST_MONGODB_URI, ROOT } = require("./helpers");
 const { seed } = require("../scripts/seed");
 
 let srv, base, api, mongo, coursesCol;
@@ -14,6 +14,7 @@ before(async () => {
   srv = await startServer(3459);
   base = srv.base;
   api = createClient(base);
+  await loginAs(api, "admin"); // since Milestone 4, changing courses requires the admin role
   // Direct DB connection so we can prove data really lives in MongoDB.
   mongo = new MongoClient(TEST_MONGODB_URI);
   await mongo.connect();

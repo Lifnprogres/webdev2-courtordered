@@ -2,11 +2,16 @@
 // app.js mounts this router with app.use("/api/courses", coursesRouter),
 // so "/" here means /api/courses and "/:id" means /api/courses/:id.
 //
+// Who can do what (Milestone 4, enforced here on the server):
+//   GET  list / one        -> public (anyone)
+//   POST / PUT / DELETE    -> admin only (401 if signed out, 403 if signed in as member)
+//
 // Express 5 passes errors from async handlers (for example a lost DB connection)
 // to the error-handling middleware automatically, so no try/catch is needed here.
 const express = require("express");
 const db = require("../db/mongo");
 const { validateCourse, toObjectId } = require("../models/courseValidation");
+const { requireRole } = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -41,7 +46,7 @@ router.get("/:id", async (req, res) => {
 });
 
 // POST /api/courses - create a course. 201 with the saved course, or 400 JSON.
-router.post("/", async (req, res) => {
+router.post("/", requireRole("admin"), async (req, res) => {
   const { errors, value } = validateCourse(req.body);
   if (errors.length) return validationError(res, errors);
   const now = new Date();
@@ -52,7 +57,7 @@ router.post("/", async (req, res) => {
 
 // PUT /api/courses/:id - replace a course's fields. 200 with the updated course,
 // 404 JSON if it does not exist, 400 JSON if the body is missing/wrong-typed fields.
-router.put("/:id", async (req, res) => {
+router.put("/:id", requireRole("admin"), async (req, res) => {
   const _id = toObjectId(req.params.id);
   if (!_id) return res.status(404).json({ error: "Course not found" });
   const { errors, value } = validateCourse(req.body);
@@ -67,7 +72,7 @@ router.put("/:id", async (req, res) => {
 });
 
 // DELETE /api/courses/:id - 204 with an empty body, or 404 JSON.
-router.delete("/:id", async (req, res) => {
+router.delete("/:id", requireRole("admin"), async (req, res) => {
   const _id = toObjectId(req.params.id);
   if (!_id) return res.status(404).json({ error: "Course not found" });
   const result = await db.courses().deleteOne({ _id });

@@ -24,9 +24,26 @@ function getDb() {
   return db;
 }
 
+// The connected MongoClient (express-session's store reuses it instead of opening a new one).
+function getClient() {
+  if (!client) throw new Error("Database not connected yet");
+  return client;
+}
+
 // Shortcut for the main collection.
 function courses() {
   return getDb().collection("courses");
+}
+
+// Shortcut for user accounts (Milestone 4).
+function users() {
+  return getDb().collection("users");
+}
+
+// Indexes the app relies on. createIndex is safe to call every start (no-op if it exists).
+async function ensureIndexes() {
+  await users().createIndex({ email: 1 }, { unique: true }); // one account per email
+  await courses().createIndex({ category: 1 });
 }
 
 async function close() {
@@ -35,4 +52,4 @@ async function close() {
   db = null;
 }
 
-module.exports = { connect, getDb, courses, close };
+module.exports = { connect, getDb, getClient, courses, users, ensureIndexes, close };

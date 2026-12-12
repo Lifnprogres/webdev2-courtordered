@@ -4,13 +4,14 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { execSync } = require("node:child_process");
-const { startServer, createClient, ROOT } = require("./helpers");
+const { startServer, createClient, loginAs, ROOT } = require("./helpers");
 
 let srv, base, api;
 before(async () => {
   srv = await startServer(3458);
   base = srv.base;
-  api = createClient(base); // plain client (no login needed in Milestone 2)
+  api = createClient(base);
+  await loginAs(api, "admin"); // since Milestone 4, changing courses requires the admin role
 });
 after(() => srv && srv.stop());
 

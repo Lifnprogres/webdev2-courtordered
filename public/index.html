@@ -16,6 +16,31 @@
 
   <!-- Everything inside #app is controlled by Vue (see /app.js) -->
   <main id="app">
+    <!-- Account panel: who is signed in, or login/register forms -->
+    <section class="card">
+      <div v-if="user" class="signed-in">
+        <p>Signed in as <strong>{{ user.email }}</strong> <span class="badge">{{ user.role }}</span></p>
+        <button type="button" @click="logout">Log out</button>
+      </div>
+      <div v-else>
+        <h2>{{ authMode === "login" ? "Log in" : "Create an account" }}</h2>
+        <form @submit.prevent="submitAuth">
+          <label>Email <input v-model.trim="authForm.email" type="email" autocomplete="username" required></label>
+          <label>Password <input v-model="authForm.password" type="password" minlength="8"
+            :autocomplete="authMode === 'login' ? 'current-password' : 'new-password'" required></label>
+          <button type="submit">{{ authMode === "login" ? "Log in" : "Register" }}</button>
+          <button type="button" class="link" @click="toggleAuthMode">
+            {{ authMode === "login" ? "Need an account? Register" : "Have an account? Log in" }}
+          </button>
+        </form>
+        <p class="meta">New accounts are members. Members can browse; only admins can add, edit, or delete courses.</p>
+      </div>
+      <p v-if="authError" class="error">{{ authError }}</p>
+      <ul v-if="authErrorDetails.length" class="error">
+        <li v-for="d in authErrorDetails" :key="d">{{ d }}</li>
+      </ul>
+    </section>
+
     <section class="card">
       <h2>Courses</h2>
       <label>Filter by category
@@ -35,16 +60,18 @@
             <span class="badge">{{ course.category }}</span>
           </div>
           <p>{{ course.summary }}</p>
-          <p class="meta">{{ course.hours }} hours &middot; ${{ course.priceUsd }} &middot; {{ course.format }}</p>
-          <div class="actions">
+          <p class="meta">{{ course.hours }} hours &middot; &#36;{{ course.priceUsd }} &middot; {{ course.format }}</p>
+          <!-- Admin-only buttons. Hiding them is just convenience: the server enforces roles. -->
+          <div v-if="isAdmin" class="actions">
             <button type="button" @click="startEdit(course)">Edit</button>
             <button type="button" class="danger" @click="deleteCourse(course)">Delete</button>
           </div>
         </li>
       </ul>
+      <p v-if="message" class="ok">{{ message }}</p>
     </section>
 
-    <section class="card">
+    <section v-if="isAdmin" class="card">
       <h2>{{ editingId ? "Edit course" : "Add a course" }}</h2>
       <!-- @submit.prevent stops the browser's normal form submit, so the page never reloads -->
       <form @submit.prevent="saveCourse">
@@ -52,16 +79,15 @@
         <label>Category <input v-model.trim="form.category" required placeholder="e.g. Parenting"></label>
         <label>Hours <input v-model.number="form.hours" type="number" min="1" step="1" required></label>
         <label>Summary <textarea v-model.trim="form.summary" rows="3" required></textarea></label>
-        <p class="meta">Price is set by the server: $1 per hour (${{ form.hours || 0 }}).</p>
+        <p class="meta">Price is set by the server: $1 per hour (&#36;{{ form.hours || 0 }}).</p>
         <button type="submit">{{ editingId ? "Save changes" : "Add course" }}</button>
         <button v-if="editingId" type="button" @click="cancelEdit">Cancel</button>
       </form>
-      <p v-if="message" class="ok">{{ message }}</p>
-      <p v-if="error" class="error">{{ error }}</p>
-      <ul v-if="errorDetails.length" class="error">
-        <li v-for="d in errorDetails" :key="d">{{ d }}</li>
-      </ul>
     </section>
+    <p v-if="error" class="error">{{ error }}</p>
+    <ul v-if="errorDetails.length" class="error">
+      <li v-for="d in errorDetails" :key="d">{{ d }}</li>
+    </ul>
   </main>
 
   <footer class="disclaimer">

@@ -117,6 +117,10 @@ test/                        npm test: Milestone 1-4 checks
 - Request bodies are never passed to MongoDB directly: fields are type-checked and whitelisted.
 - Error responses never include stack traces.
 
+## Database choice (MongoDB)
+
+I chose MongoDB because each CourtOrdered.me course is naturally one self-contained document with fields like title, category, hours, and summary, which maps cleanly to the JSON my Node/Express API already sends and receives. It also let me keep login sessions in the same database with `connect-mongo`, so courses, users, and sessions all live in one place without setting up a second storage system. Because MongoDB does not require rigid schema migrations, I could grow the data from Milestone 3 to Milestone 4, adding the users collection and roles, without rewriting tables.
+
 ## Reflection
 
 This app is a small catalog for CourtOrdered.me, a veteran-owned business that sells $1-per-hour self-paced online courses that people take because a court asked them to. Anyone can browse the courses and filter them by category. Visitors can register, which always makes them a member, and an admin can add, edit, or delete courses from the same Vue page without a reload. Behind that page is an Express REST API with the data in MongoDB, a seed script that sets up the starter courses and two demo accounts, and server-side sessions for login.

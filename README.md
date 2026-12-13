@@ -4,6 +4,14 @@
 
 > **House Rules:** CourtOrdered.me courses are informational and educational only and are not legal, medical, or clinical advice. We do not guarantee court acceptance: each court, judge, or probation officer decides whether to accept a course, so please confirm acceptance with your court before enrolling. If a court rejects your certificate, you can request a full refund by uploading the rejection through the portal.
 
+## Branches and milestone tags
+
+- **`main` (graded final):** Complete full-stack app integrating Milestones 1–4.
+- **`milestone-1` (tag):** Milestone 1 — Running Express server.
+- **`m2-api-frontend` (branch) / `milestone-2` (tag):** Milestone 2 — REST API + Vue 3 CDN front end.
+- **`m3-mongodb` (branch) / `milestone-3` (tag):** Milestone 3 — MongoDB persistence, validation, and seed script.
+- **`m4-auth-roles` (branch) / `milestone-4` (tag):** Milestone 4 — Salted-hash auth, sessions, and server-enforced roles.
+
 ## Setup (step by step)
 
 You need **Node.js 20+** and **MongoDB** running locally on `127.0.0.1:27017`.
